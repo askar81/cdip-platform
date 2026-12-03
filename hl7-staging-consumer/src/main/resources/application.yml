@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: hl7-staging-consumer
+  main:
+    web-application-type: none
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: hl7-staging-consumer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Upper bound of one listener batch = one DB transaction.
+      max-poll-records: 500
+      fetch-min-size: 64KB
+      fetch-max-wait: 200ms
+      properties:
+        # Cooperative rebalancing: scaling out does not stop every consumer in the group.
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+        max.poll.interval.ms: 300000
+    listener:
+      ack-mode: batch
+      missing-topics-fatal: false
+    # Used only by the dead-letter publisher.
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+
+  datasource:
+    # reWriteBatchedInserts turns JDBC batches into multi-row INSERTs.
+    url: jdbc:postgresql://${HL7_DB_HOST:localhost}:${HL7_DB_PORT:5432}/${HL7_DB_NAME:hl7_staging}?reWriteBatchedInserts=true
+    username: ${HL7_DB_USER:hl7_app}
+    password: ${HL7_DB_PASSWORD:hl7_app}
+    hikari:
+      pool-name: hl7-staging-pool
+      # One connection per listener thread plus headroom.
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 500
+          time_zone: UTC
+        order_inserts: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+hl7:
+  kafka:
+    topic: hl7-patient-events
+    partitions: 12
+    dead-letter-topic: hl7-patient-events.DLT
+    # Match the topic's partition count (12) across all instances; extra threads sit idle.
+    concurrency: 6
+    retry:
+      initial-interval: 1s
+      multiplier: 2.0
+      max-interval: 30s
+      max-retries: 8
+
+logging:
+  file:
+    # Rolls at 10 MB, keeps 7 days (Spring Boot defaults).
+    name: ${HL7_LOG_DIR:D:/HL7/logs}/hl7-staging-consumer.log
+  pattern:
+    level: "%5p [trackingId=%X{trackingId:-}]"
+  level:
+    com.hl7parser.fileprocess: INFO
+    ca.uhn.hl7v2: WARN
+    org.apache.kafka: WARN
+    org.hibernate.SQL: WARN
