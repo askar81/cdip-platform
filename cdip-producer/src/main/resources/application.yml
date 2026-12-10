@@ -3,6 +3,7 @@ spring:
     name: cdip-producer
   main:
     web-application-type: none
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -10,7 +11,7 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       # Durability: wait for all in-sync replicas; idempotence prevents duplicates on internal retries.
       acks: all
-      # Throughput: small linger + larger batches + lz4 make HL7 text compress roughly 4-6x.
+      # Throughput: small linger + larger batches + lz4 make the canonical-event JSON compress well.
       compression-type: lz4
       batch-size: 64KB
       buffer-memory: 64MB
@@ -20,6 +21,27 @@ spring:
         linger.ms: 20
         delivery.timeout.ms: 120000
         request.timeout.ms: 30000
+
+  # feed_config, feed_field_mapping, tenant_config, event_type_catalog and intake_ledger live in
+  # the same database as cdip-staging-consumer's staging tables. The consumer's Flyway migrations
+  # own the schema; this service only reads/writes rows, so ddl-auto is "none" and there is no
+  # Flyway dependency here. Start the consumer at least once before the producer on a fresh database.
+  datasource:
+    url: jdbc:postgresql://${CDIP_DB_HOST:localhost}:${CDIP_DB_PORT:5432}/${CDIP_DB_NAME:cdip_staging}
+    username: ${CDIP_DB_USER:cdip_app}
+    password: ${CDIP_DB_PASSWORD:cdip_app}
+    hikari:
+      pool-name: cdip-producer-pool
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
 
 cdip:
   kafka:
@@ -31,12 +53,24 @@ cdip:
     # Working folders live under the inbound folder; the poller only picks up files, not subfolders.
     inbound-dir: ${CDIP_INBOUND_DIR:D:/CDIP/incoming}
     processing-dir: ${cdip.ingest.inbound-dir}/processing
-    archive-dir: ${cdip.ingest.inbound-dir}/archive
+    archive-dir: ${cdip.ingest.inbound-dir}/done
     error-dir: ${cdip.ingest.inbound-dir}/error
-    file-glob: "*.{hl7,HL7,txt}"
+    # Every format the adapters support (section 1: one inbound path for every format).
+    file-glob: "*.{hl7,HL7,json,JSON,xml,XML,csv,CSV,xlsx,XLSX,txt,TXT}"
     min-file-age: 2s
     poll-interval-ms: 5000
     charset: UTF-8
+    # Files larger than this are split into chunks at claim time (section 11); each chunk is
+    # claimed and processed separately, tracking IDs unchanged.
+    chunk-threshold-bytes: 50MB
+    chunk-target-bytes: 10MB
+  tenant-config:
+    refresh-interval: 15s
+  kms:
+    # local: HKDF-derived keys, for dev/demo/tests (see LocalKmsKeyProvider). aws: real AWS KMS.
+    provider: ${CDIP_KMS_PROVIDER:local}
+    aws:
+      hmac-key-alias-prefix: ${CDIP_KMS_HMAC_ALIAS_PREFIX:alias/cdip-hmac-}
 
 logging:
   file:
@@ -47,4 +81,5 @@ logging:
   level:
     com.cdip: INFO
     ca.uhn.hl7v2: WARN
+    ca.uhn.fhir: WARN
     org.apache.kafka: WARN
