@@ -6,15 +6,19 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-/** Parses the HL7 TS type ({@code YYYY[MM[DD[HH[MM[SS]]]]][+/-ZZZZ]}) with no external library. */
-final class Hl7Dates {
+/**
+ * Parses the HL7 v2 TS type ({@code YYYY[MM[DD[HH[MM[SS]]]]][+/-ZZZZ]}) with no external library.
+ * Public: C-CDA's TS data type uses the same encoding, so the C-CDA adapter reuses this rather
+ * than duplicating it.
+ */
+public final class Hl7Dates {
 
     private static final DateTimeFormatter DATE_ONLY = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     private Hl7Dates() {
     }
 
-    static LocalDate parseDate(String ts) {
+    public static LocalDate parseDate(String ts) {
         String digits = datePart(ts);
         if (digits == null || digits.length() < 8) {
             return null;
@@ -26,7 +30,7 @@ final class Hl7Dates {
         }
     }
 
-    static Instant parseInstant(String ts) {
+    public static Instant parseInstant(String ts) {
         if (ts == null || ts.isBlank()) {
             return null;
         }
