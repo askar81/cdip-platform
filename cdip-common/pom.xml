@@ -11,7 +11,7 @@
 
     <artifactId>cdip-common</artifactId>
     <name>cdip-common</name>
-    <description>Shared HL7 contracts: Kafka header names, HAPI context factory, patient identifier resolution</description>
+    <description>Canonical event model and schema, Kafka header names, HAPI context factory, patient identifier resolution, and envelope-encryption/KMS primitives shared by every CDIP service</description>
 
     <dependencies>
         <dependency>
@@ -21,6 +21,30 @@
         <dependency>
             <groupId>ca.uhn.hapi</groupId>
             <artifactId>hapi-structures-v251</artifactId>
+        </dependency>
+
+        <!-- Canonical event model: serialization and schema validation. No Spring. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+        </dependency>
+
+        <!-- PHI envelope encryption and the KMS-backed Kafka partition key. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>kms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
         </dependency>
 
         <dependency>

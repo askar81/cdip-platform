@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdip.internal/schema/cdip-canonical-event.schema.json",
+  "title": "CDIP canonical event",
+  "description": "Source of truth for the canonical event produced by every CDIP format adapter. The envelope carries no PHI; the body does.",
+  "type": "object",
+  "required": ["schemaVersion", "eventType", "trackingId", "tenantId", "facilityId", "source", "occurredAt", "receivedAt", "body"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "1.0" },
+    "eventType": {
+      "type": "string",
+      "description": "Code from the configurable event type catalog (see event_type_catalog). Not a fixed enum.",
+      "minLength": 1
+    },
+    "trackingId": { "type": "string", "format": "uuid" },
+    "tenantId": { "type": "string", "minLength": 1 },
+    "facilityId": { "type": "string", "minLength": 1 },
+    "source": { "$ref": "#/$defs/source" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "receivedAt": { "type": "string", "format": "date-time" },
+    "contentHash": { "type": ["string", "null"], "description": "SHA-256 of the normalised body, hex-encoded." },
+    "keyId": { "type": ["string", "null"], "description": "KMS key id the body was encrypted with; null before encryption." },
+    "body": { "$ref": "#/$defs/body" }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["format", "feedId", "mappingVersion", "fileId"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "type": "string", "enum": ["HL7V2", "FHIR", "CCDA", "CSV", "XLSX", "FIXED"] },
+        "feedId": { "type": "string", "minLength": 1 },
+        "mappingVersion": { "type": "string", "minLength": 1 },
+        "fileId": { "type": "string", "minLength": 1 },
+        "recordRef": { "type": ["string", "null"], "description": "Position of the record inside the file, e.g. '3.1' (message.patient) or a row/line number." },
+        "sourceRecordId": { "type": ["string", "null"], "description": "MSH-10, FHIR id+version, CDA document id, or a feed-defined natural key." }
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["patient"],
+      "additionalProperties": false,
+      "properties": {
+        "patient": { "$ref": "#/$defs/patient" },
+        "encounter": { "oneOf": [{ "$ref": "#/$defs/encounter" }, { "type": "null" }] },
+        "contacts": { "type": "array", "items": { "$ref": "#/$defs/contact" } },
+        "guarantor": { "oneOf": [{ "$ref": "#/$defs/guarantor" }, { "type": "null" }] },
+        "coverages": { "type": "array", "items": { "$ref": "#/$defs/coverage" } },
+        "diagnoses": { "type": "array", "items": { "$ref": "#/$defs/diagnosis" } },
+        "procedures": { "type": "array", "items": { "$ref": "#/$defs/procedure" } },
+        "charges": { "type": "array", "items": { "$ref": "#/$defs/charge" } },
+        "allergies": { "type": "array", "items": { "$ref": "#/$defs/allergy" } },
+        "observations": { "type": "array", "items": { "$ref": "#/$defs/observation" } }
+      }
+    },
+    "patient": {
+      "type": "object",
+      "required": ["mrn", "familyName", "dateOfBirth"],
+      "additionalProperties": false,
+      "properties": {
+        "mrn": { "type": "string", "minLength": 1 },
+        "accountNumber": { "type": ["string", "null"] },
+        "priorMrn": { "type": ["string", "null"] },
+        "familyName": { "type": "string", "minLength": 1 },
+        "givenName": { "type": ["string", "null"] },
+        "middleName": { "type": ["string", "null"] },
+        "namePrefix": { "type": ["string", "null"] },
+        "nameSuffix": { "type": ["string", "null"] },
+        "motherMaidenName": { "type": ["string", "null"] },
+        "dateOfBirth": { "type": "string", "format": "date" },
+        "sex": { "type": ["string", "null"] },
+        "raceCode": { "type": ["string", "null"] },
+        "raceText": { "type": ["string", "null"] },
+        "ethnicityCode": { "type": ["string", "null"] },
+        "ethnicityText": { "type": ["string", "null"] },
+        "maritalStatus": { "type": ["string", "null"] },
+        "primaryLanguage": { "type": ["string", "null"] },
+        "religion": { "type": ["string", "null"] },
+        "addressLine1": { "type": ["string", "null"] },
+        "addressLine2": { "type": ["string", "null"] },
+        "city": { "type": ["string", "null"] },
+        "state": { "type": ["string", "null"] },
+        "postalCode": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] },
+        "county": { "type": ["string", "null"] },
+        "homePhone": { "type": ["string", "null"] },
+        "businessPhone": { "type": ["string", "null"] },
+        "email": { "type": ["string", "null"] },
+        "ssnLast4": { "type": ["string", "null"], "maxLength": 4 },
+        "deathAt": { "type": ["string", "null"], "format": "date-time" },
+        "deathIndicator": { "type": ["string", "null"] }
+      }
+    },
+    "encounter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visitNumber": { "type": ["string", "null"] },
+        "patientClass": { "type": ["string", "null"] },
+        "admissionType": { "type": ["string", "null"] },
+        "pointOfCare": { "type": ["string", "null"] },
+        "room": { "type": ["string", "null"] },
+        "bed": { "type": ["string", "null"] },
+        "facility": { "type": ["string", "null"] },
+        "hospitalService": { "type": ["string", "null"] },
+        "admitSource": { "type": ["string", "null"] },
+        "patientType": { "type": ["string", "null"] },
+        "financialClass": { "type": ["string", "null"] },
+        "attendingDoctorId": { "type": ["string", "null"] },
+        "attendingDoctorName": { "type": ["string", "null"] },
+        "referringDoctorId": { "type": ["string", "null"] },
+        "referringDoctorName": { "type": ["string", "null"] },
+        "admittingDoctorId": { "type": ["string", "null"] },
+        "admittingDoctorName": { "type": ["string", "null"] },
+        "dischargeDisposition": { "type": ["string", "null"] },
+        "admitAt": { "type": ["string", "null"], "format": "date-time" },
+        "dischargeAt": { "type": ["string", "null"], "format": "date-time" },
+        "admitReason": { "type": ["string", "null"] }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "name": { "type": ["string", "null"] },
+        "relationshipCode": { "type": ["string", "null"] },
+        "relationshipText": { "type": ["string", "null"] },
+        "contactRole": { "type": ["string", "null"] },
+        "addressLine1": { "type": ["string", "null"] },
+        "addressLine2": { "type": ["string", "null"] },
+        "city": { "type": ["string", "null"] },
+        "state": { "type": ["string", "null"] },
+        "postalCode": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] },
+        "homePhone": { "type": ["string", "null"] },
+        "businessPhone": { "type": ["string", "null"] },
+        "email": { "type": ["string", "null"] }
+      }
+    },
+    "guarantor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "guarantorNumber": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "guarantorType": { "type": ["string", "null"] },
+        "relationshipCode": { "type": ["string", "null"] },
+        "relationshipText": { "type": ["string", "null"] },
+        "dateOfBirth": { "type": ["string", "null"], "format": "date" },
+        "sex": { "type": ["string", "null"] },
+        "addressLine1": { "type": ["string", "null"] },
+        "city": { "type": ["string", "null"] },
+        "state": { "type": ["string", "null"] },
+        "postalCode": { "type": ["string", "null"] },
+        "homePhone": { "type": ["string", "null"] },
+        "businessPhone": { "type": ["string", "null"] }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "planId": { "type": ["string", "null"] },
+        "planName": { "type": ["string", "null"] },
+        "planType": { "type": ["string", "null"] },
+        "companyId": { "type": ["string", "null"] },
+        "companyName": { "type": ["string", "null"] },
+        "companyAddressLine1": { "type": ["string", "null"] },
+        "companyCity": { "type": ["string", "null"] },
+        "companyState": { "type": ["string", "null"] },
+        "companyPostalCode": { "type": ["string", "null"] },
+        "companyPhone": { "type": ["string", "null"] },
+        "groupNumber": { "type": ["string", "null"] },
+        "groupName": { "type": ["string", "null"] },
+        "policyNumber": { "type": ["string", "null"] },
+        "memberId": { "type": ["string", "null"] },
+        "insuredName": { "type": ["string", "null"] },
+        "insuredRelationshipCode": { "type": ["string", "null"] },
+        "insuredRelationshipText": { "type": ["string", "null"] },
+        "insuredDateOfBirth": { "type": ["string", "null"], "format": "date" },
+        "effectiveDate": { "type": ["string", "null"], "format": "date" },
+        "expirationDate": { "type": ["string", "null"], "format": "date" },
+        "coordinationPriority": { "type": ["integer", "null"] }
+      }
+    },
+    "diagnosis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "code": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "codingSystem": { "type": ["string", "null"] },
+        "diagnosisType": { "type": ["string", "null"] },
+        "priority": { "type": ["integer", "null"] },
+        "diagnosedAt": { "type": ["string", "null"], "format": "date-time" },
+        "clinicianName": { "type": ["string", "null"] }
+      }
+    },
+    "procedure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "code": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "codingSystem": { "type": ["string", "null"] },
+        "codeType": { "type": ["string", "null"] },
+        "modifiers": { "type": "array", "items": { "type": "string" } },
+        "performedAt": { "type": ["string", "null"], "format": "date-time" },
+        "minutes": { "type": ["integer", "null"] },
+        "surgeonId": { "type": ["string", "null"] },
+        "surgeonName": { "type": ["string", "null"] },
+        "associatedDiagnosisCode": { "type": ["string", "null"] },
+        "priority": { "type": ["integer", "null"] }
+      }
+    },
+    "charge": {
+      "type": "object",
+      "required": ["code", "quantity", "amount", "serviceDate"],
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "transactionId": { "type": ["string", "null"] },
+        "transactionType": { "type": ["string", "null"] },
+        "serviceDate": { "type": "string", "format": "date-time" },
+        "postingDate": { "type": ["string", "null"], "format": "date-time" },
+        "transactionCode": { "type": ["string", "null"] },
+        "transactionDescription": { "type": ["string", "null"] },
+        "code": { "type": "string", "minLength": 1 },
+        "description": { "type": ["string", "null"] },
+        "codeType": { "type": ["string", "null"] },
+        "modifiers": { "type": "array", "items": { "type": "string" } },
+        "quantity": { "type": "number" },
+        "amount": { "type": "number" },
+        "unitAmount": { "type": ["number", "null"] },
+        "departmentCode": { "type": ["string", "null"] },
+        "diagnosisCodes": { "type": "array", "items": { "type": "string" } },
+        "performedBy": { "type": ["string", "null"] },
+        "orderedBy": { "type": ["string", "null"] }
+      }
+    },
+    "allergy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "allergenType": { "type": ["string", "null"] },
+        "allergenCode": { "type": ["string", "null"] },
+        "allergenText": { "type": ["string", "null"] },
+        "severity": { "type": ["string", "null"] },
+        "reactions": { "type": "array", "items": { "type": "string" } },
+        "identifiedDate": { "type": ["string", "null"], "format": "date" }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setId": { "type": ["integer", "null"] },
+        "valueType": { "type": ["string", "null"] },
+        "observationCode": { "type": ["string", "null"] },
+        "observationText": { "type": ["string", "null"] },
+        "codingSystem": { "type": ["string", "null"] },
+        "observationValue": { "type": ["string", "null"] },
+        "units": { "type": ["string", "null"] },
+        "referenceRange": { "type": ["string", "null"] },
+        "abnormalFlags": { "type": ["string", "null"] },
+        "resultStatus": { "type": ["string", "null"] },
+        "observedAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    }
+  }
+}
