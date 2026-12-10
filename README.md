@@ -21,7 +21,7 @@ Spring Boot 3.5 · Java 21 · Apache Kafka · HAPI HL7 v2 2.5.1 · Spring Data J
 ## File Architecture
 
 ```
-Hl7Processor/
+CDIP/
 ├── pom.xml                                   # parent/aggregator (spring-boot-starter-parent 3.5.x)
 ├── docker-compose.yml                        # local Kafka (KRaft) + PostgreSQL
 ├── samples/adt_batch_20260929.hl7            # demo batch: A08s, a 2-patient A40, one corrupt message

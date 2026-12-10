@@ -10,17 +10,17 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.hl7parser</groupId>
-    <artifactId>hl7-file-process</artifactId>
+    <groupId>com.cdip</groupId>
+    <artifactId>cdip-platform</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>Hl7FileProcess</name>
-    <description>HL7 v2 batch splitter, Kafka publisher and PostgreSQL staging consumer</description>
+    <name>CDIP</name>
+    <description>Clinical Data Intake Pipeline: multi-format inbound processor (HL7 v2 today) that turns every source into one canonical patient event before Kafka</description>
 
     <modules>
-        <module>hl7-common</module>
-        <module>hl7-splitter-producer</module>
-        <module>hl7-staging-consumer</module>
+        <module>cdip-common</module>
+        <module>cdip-producer</module>
+        <module>cdip-staging-consumer</module>
     </modules>
 
     <properties>
@@ -31,8 +31,8 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>com.hl7parser</groupId>
-                <artifactId>hl7-common</artifactId>
+                <groupId>com.cdip</groupId>
+                <artifactId>cdip-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

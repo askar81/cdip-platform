@@ -1,23 +1,23 @@
-# Local infrastructure for Hl7FileProcess: single-node Kafka (KRaft) and PostgreSQL.
+# Local infrastructure for CDIP: single-node Kafka (KRaft) and PostgreSQL.
 services:
   kafka:
     image: apache/kafka:3.8.0
-    container_name: hl7-kafka
+    container_name: cdip-kafka
     ports:
       - "9092:9092"
     # The image's default config runs a single KRaft broker advertised on localhost:9092.
 
   postgres:
     image: postgres:16
-    container_name: hl7-postgres
+    container_name: cdip-postgres
     environment:
-      POSTGRES_DB: hl7_staging
-      POSTGRES_USER: hl7_app
-      POSTGRES_PASSWORD: hl7_app
+      POSTGRES_DB: cdip_staging
+      POSTGRES_USER: cdip_app
+      POSTGRES_PASSWORD: cdip_app
     ports:
       - "5432:5432"
     volumes:
-      - hl7-pgdata:/var/lib/postgresql/data
+      - cdip-pgdata:/var/lib/postgresql/data
 
 volumes:
-  hl7-pgdata:
+  cdip-pgdata:
